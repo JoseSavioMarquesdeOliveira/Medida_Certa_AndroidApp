@@ -1,0 +1,81 @@
+npm run web
+
+> reactnativeapp@1.0.0 web
+> expo start --web
+
+Starting project at /home/jose_savio/Documentos/GitHub/ConstructAppWeb/ReactNativeApp
+Starting Metro Bundler
+The following packages should be updated for best compatibility with the installed expo version:
+  @expo/metro-runtime@3.2.3 - expected version: ~6.1.2
+  react-dom@18.2.0 - expected version: 19.1.0
+  react-native-web@0.19.13 - expected version: ^0.21.0
+Your project may not work correctly until you install the expected versions of the packages.
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+█ ▄▄▄▄▄ █▄▄▄ ▀ ▀█ █ ▄▄▄▄▄ █
+█ █   █ ██▄▀ █ ▀▄▄█ █   █ █
+█ █▄▄▄█ ██▀▄ ▄███▀█ █▄▄▄█ █
+█▄▄▄▄▄▄▄█ ▀▄█ ▀ ▀ █▄▄▄▄▄▄▄█
+█  █  █▄██▄▀█▄▀█▀ █▄█▀█▀▀▄█
+██▄▄██▀▄▀▄▄██▄▄▄▄ ▀███▄▀▀ █
+█ █▀▀█▀▄ ▄  █▀█▄ █ ▄▀▀█▀ ██
+█ ▄█▀▀▄▄   ▀█▀▄▀ ▄▀ ██▄▀  █
+█▄█▄█▄█▄█▀▀█ ▄▄ █ ▄▄▄  ▄▀▄█
+█ ▄▄▄▄▄ ███▀▀▄  █ █▄█ ███ █
+█ █   █ █ ▄▀▄ ▀█▄ ▄  ▄ █▀▀█
+█ █▄▄▄█ █▀▀█ ▀█▄ ▄█▀▀▄█   █
+█▄▄▄▄▄▄▄█▄▄█▄██▄▄▄▄█▄▄███▄█
+
+› Metro waiting on exp://192.168.1.100:8081
+› Scan the QR code above with Expo Go (Android) or the Camera app (iOS)
+
+› Web is waiting on http://localhost:8081
+
+› Using Expo Go
+› Press s │ switch to development build
+
+› Press a │ open Android
+› Press w │ open web
+
+› Press j │ open debugger
+› Press r │ reload app
+› Press m │ toggle menu
+› shift+m │ more tools
+› Press o │ open project code in your editor
+
+› Press ? │ show all commands
+
+Logs for your project will appear below. Press Ctrl+C to exit.
+Android Bundling failed 5218ms index.js (973 modules)
+Unable to resolve "react-native-gesture-handler" from "node_modules/@react-navigation/stack/lib/module/views/GestureHandlerNative.js"
+  2 |
+  3 | import * as React from 'react';
+> 4 | import { PanGestureHandler as PanGestureHandlerNative } from 'react-native-gesture-handler';
+    |                                                               ^
+  5 | import { GestureHandlerRefContext } from "../utils/GestureHandlerRefContext.js";
+  6 | import { jsx as _jsx } from "react/jsx-runtime";
+  7 | export function PanGestureHandler(props) {
+
+Import stack:
+
+ node_modules/@react-navigation/stack/lib/module/views/GestureHandlerNative.js
+ | import "react-native-gesture-handler"
+
+ node_modules/@react-navigation/stack/lib/module/views/GestureHandler.android.js
+ | import "./GestureHandlerNative.js"
+
+ node_modules/@react-navigation/stack/lib/module/views/Stack/StackView.js
+ | import "../GestureHandler"
+
+ node_modules/@react-navigation/stack/lib/module/index.js
+ | import "./views/Stack/StackView.js"
+
+ App.js
+ | import "@react-navigation/stack"
+
+ index.js
+ | import "./App"
+
+ 
+ | import "./index"
+
+› Stopped server
