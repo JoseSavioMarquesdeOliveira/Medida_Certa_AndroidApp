@@ -1,40 +1,50 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, TextInput, StyleSheet, TouchableOpacity, Alert } from 'react-native';
-import { addProject } from '../db';
+import { createDraftBudget, getProfile, updateBudget } from '../db';
 
-const CreateProjectScreen = ({ navigation }) => {
+const CreateBudgetScreen = ({ navigation }) => {
     const [title, setTitle] = useState('');
-    const [client, setClient] = useState('');
+    const [clientName, setClientName] = useState('');
+    const [profile, setProfile] = useState(null);
+
+    useEffect(() => {
+        const loadProfile = async () => {
+            const storedProfile = await getProfile();
+            setProfile(storedProfile);
+        };
+        loadProfile();
+    }, []);
 
     const handleSave = async () => {
         if (!title.trim()) {
-            Alert.alert('Campo Obrigatório', 'Por favor, insira um título para o projeto.');
+            Alert.alert('Campo Obrigatório', 'Por favor, insira um título para o orçamento.');
             return;
         }
 
-        const newProject = {
-            title,
-            client,
-            date: new Date().toISOString(),
-            status: 'Em andamento', // Status padrão
-        };
+        if (!profile) {
+            Alert.alert('Erro', 'Perfil não encontrado. Reinicie o aplicativo.');
+            return;
+        }
 
         try {
-            await addProject(newProject);
+            const newBudgetId = await createDraftBudget(title, profile.id);
+            if (clientName.trim()) {
+                await updateBudget(newBudgetId, { client_name: clientName });
+            }
             navigation.goBack();
         } catch (error) {
-            console.error("Erro ao salvar projeto:", error);
-            Alert.alert('Erro', 'Não foi possível salvar o projeto.');
+            console.error("Erro ao criar rascunho do orçamento:", error);
+            Alert.alert('Erro', 'Não foi possível criar o rascunho do orçamento.');
         }
     };
 
     return (
         <View style={styles.container}>
-            <Text style={styles.title}>Novo Projeto</Text>
+            <Text style={styles.title}>Novo Orçamento</Text>
 
             <TextInput
                 style={styles.input}
-                placeholder="Título do Projeto *"
+                placeholder="Título do Orçamento *"
                 placeholderTextColor="#999"
                 value={title}
                 onChangeText={setTitle}
@@ -43,12 +53,12 @@ const CreateProjectScreen = ({ navigation }) => {
                 style={styles.input}
                 placeholder="Nome do Cliente"
                 placeholderTextColor="#999"
-                value={client}
-                onChangeText={setClient}
+                value={clientName}
+                onChangeText={setClientName}
             />
 
             <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
-                <Text style={styles.saveButtonText}>Salvar Projeto</Text>
+                <Text style={styles.saveButtonText}>Criar Rascunho</Text>
             </TouchableOpacity>
         </View>
     );
@@ -91,4 +101,4 @@ const styles = StyleSheet.create({
     },
 });
 
-export default CreateProjectScreen;
+export default CreateBudgetScreen;

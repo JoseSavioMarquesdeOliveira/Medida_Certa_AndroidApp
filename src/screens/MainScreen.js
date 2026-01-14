@@ -1,117 +1,104 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Image, TouchableOpacity, Alert, FlatList } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, FlatList, TextInput } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { getConfig, deleteDatabase, initDatabase, getProjects } from '../db';
+import { getProfile, getAllBudgets } from '../db';
 
 const MainScreen = ({ navigation }) => {
-    const [config, setConfig] = useState(null);
-    const [projects, setProjects] = useState([]);
+    const [budgets, setBudgets] = useState([]);
+    const [searchQuery, setSearchQuery] = useState('');
 
     const loadData = async () => {
         try {
-            const storedConfig = await getConfig();
-            if (storedConfig) {
-                setConfig(storedConfig);
-                const storedProjects = await getProjects();
-                setProjects(storedProjects);
-            } else {
-                // Isso não deveria acontecer se a lógica de navegação estiver correta,
-                // mas é bom ter um fallback.
+            // Verifica se o perfil existe para decidir se fica na tela ou volta ao Welcome
+            const storedProfile = await getProfile();
+            if (!storedProfile) {
                 navigation.reset({ index: 0, routes: [{ name: 'Welcome' }] });
+                return;
             }
+            const storedBudgets = await getAllBudgets();
+            setBudgets(storedBudgets);
         } catch (error) {
             console.error("Erro ao carregar dados na MainScreen:", error);
         }
     };
 
-    // useFocusEffect para recarregar os dados toda vez que a tela ganhar foco
     useFocusEffect(
         React.useCallback(() => {
             loadData();
         }, [])
     );
 
-    const handleReset = async () => {
-        Alert.alert(
-            "Resetar App",
-            "Tem certeza? Isso apagará todos os dados salvos e reiniciará o app.",
-            [
-                { text: "Cancelar", style: "cancel" },
-                {
-                    text: "Resetar",
-                    style: "destructive",
-                    onPress: async () => {
-                        try {
-                            await deleteDatabase();
-                            // Re-inicializa para criar as tabelas novamente para a próxima vez
-                            await initDatabase(); 
-                            navigation.reset({ index: 0, routes: [{ name: 'Welcome' }] });
-                        } catch (error) {
-                            console.error("Erro ao resetar o banco de dados:", error);
-                            Alert.alert("Erro", "Não foi possível resetar o aplicativo.");
-                        }
-                    }
-                }
-            ]
+    const renderBudgetItem = ({ item }) => {
+        const scheduledDate = item.scheduled_at
+            ? new Date(item.scheduled_at).toLocaleDateString()
+            : "Não agendado";
+
+        let calendarStatusColor = '#829ab1'; // default
+        if (item.status === 'confirmed') {
+            calendarStatusColor = '#4CAF50'; // Green for confirmed
+        } else if (item.status === 'draft') {
+            calendarStatusColor = '#FFC107'; // Yellow for draft
+        }
+
+        return (
+            <TouchableOpacity
+                style={styles.projectCard}
+                onPress={() => navigation.navigate('BudgetDetail', { budgetId: item.id, budgetTitle: item.title })}
+            >
+                <Text style={styles.cardTitle}>{item.title}</Text>
+                <Text style={styles.cardTotalValue}>{`R$ ${item.grand_total.toFixed(2)}`}</Text>
+
+                <View style={styles.cardDetails}>
+                    <Text style={styles.cardCreationDate}>Criado em: {new Date(item.created_at).toLocaleDateString()}</Text>
+                    {item.scheduled_at && (
+                        <View style={styles.scheduledDateContainer}>
+                            <View style={[styles.calendarStatusIndicator, { backgroundColor: calendarStatusColor }]} />
+                            <Text style={styles.cardScheduledDate}>Agendado: {scheduledDate}</Text>
+                        </View>
+                    )}
+                </View>
+
+                {item.client_name ? <Text style={styles.cardClient}>Cliente: {item.client_name}</Text> : null}
+            </TouchableOpacity>
         );
     };
 
-    if (!config) {
-        // Mostra um loader simples enquanto os dados carregam
-        return <View style={styles.centered}><Text>Carregando...</Text></View>;
-    }
-
-    const renderProjectItem = ({ item }) => (
-        <View style={styles.projectItem}>
-            <Text style={styles.projectTitle}>{item.title}</Text>
-            {item.client ? <Text style={styles.projectClient}>{item.client}</Text> : null}
-            <View style={styles.projectFooter}>
-                <Text style={styles.projectDate}>{new Date(item.date).toLocaleDateString()}</Text>
-                <Text style={styles.projectStatus}>{item.status}</Text>
-            </View>
-        </View>
+    const filteredBudgets = budgets.filter(budget =>
+        budget.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (budget.client_name && budget.client_name.toLowerCase().includes(searchQuery.toLowerCase()))
     );
 
     return (
         <View style={styles.container}>
-            <View style={styles.header}>
-                {config.logo ? (
-                    <Image source={{ uri: config.logo }} style={styles.logo} />
-                ) : (
-                    <View style={[styles.logo, styles.logoPlaceholder]} />
-                )}
-                <View style={styles.headerText}>
-                    <Text style={styles.companyName}>{config.company || 'Minha Empresa'}</Text>
-                    <Text style={styles.ownerName}>{config.owner}</Text>
-                </View>
-            </View>
+            <TextInput
+                style={styles.searchInput}
+                placeholder="Pesquisar orçamentos..."
+                placeholderTextColor="#999"
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+            />
 
             <FlatList
                 contentContainerStyle={styles.listContentContainer}
-                data={projects}
+                data={filteredBudgets}
                 keyExtractor={item => item.id.toString()}
-                renderItem={renderProjectItem}
-                ListHeaderComponent={<Text style={styles.mainTitle}>Meus Projetos</Text>}
+                renderItem={renderBudgetItem}
+                ListHeaderComponent={<Text style={styles.mainTitle}>Meus Orçamentos</Text>}
                 ListEmptyComponent={
                     <View style={styles.noProjectsContainer}>
-                        <Text style={styles.noProjectsText}>Nenhum projeto encontrado.</Text>
-                        <Text style={styles.noProjectsSubText}>Clique no '+' para adicionar seu primeiro projeto.</Text>
+                        <Text style={styles.noProjectsText}>Nenhum orçamento encontrado.</Text>
+                        <Text style={styles.noProjectsSubText}>Clique no '+' para adicionar seu primeiro orçamento.</Text>
                     </View>
                 }
             />
 
-            {/* Botão de Adicionar Projeto (FAB) */}
-            <TouchableOpacity style={styles.fab} onPress={() => navigation.navigate('CreateProject')}>
+            <TouchableOpacity style={styles.fab} onPress={() => navigation.navigate('CreateBudget')}>
                 <Text style={styles.fabText}>+</Text>
-            </TouchableOpacity>
-
-            {/* Botão de Reset (Debug) */}
-            <TouchableOpacity style={styles.resetButton} onPress={handleReset}>
-                <Text style={styles.resetButtonText}>Reset</Text>
             </TouchableOpacity>
         </View>
     );
 };
+
 
 const styles = StyleSheet.create({
     container: {
@@ -123,42 +110,29 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         alignItems: 'center',
     },
-    header: {
+    searchInput: {
         backgroundColor: '#fff',
-        padding: 20,
-        flexDirection: 'row',
-        alignItems: 'center',
-        borderBottomWidth: 1,
-        borderBottomColor: '#d9e2ec',
-    },
-    logo: {
-        width: 60,
-        height: 60,
-        borderRadius: 30,
-    },
-    logoPlaceholder: {
-        backgroundColor: '#d9e2ec',
-    },
-    headerText: {
-        marginLeft: 15,
-    },
-    companyName: {
-        fontSize: 20,
-        fontWeight: 'bold',
-        color: '#102a43',
-    },
-    ownerName: {
+        paddingHorizontal: 15,
+        paddingVertical: 12,
+        borderRadius: 16,
+        borderWidth: 1,
+        borderColor: '#d9e2ec',
         fontSize: 16,
-        color: '#627d98',
+        color: '#334e68',
+        marginHorizontal: 20,
+        marginTop: 15,
+        marginBottom: 10,
     },
     listContentContainer: {
-        padding: 20,
+        paddingHorizontal: 20,
+        paddingBottom: 80, // Add padding to the bottom
     },
     mainTitle: {
         fontSize: 22,
         fontWeight: 'bold',
         color: '#102a43',
         marginBottom: 20,
+        marginTop: 10,
     },
     noProjectsContainer: {
         justifyContent: 'center',
@@ -176,55 +150,68 @@ const styles = StyleSheet.create({
         fontSize: 14,
         color: '#627d98',
     },
-    projectItem: {
+    projectCard: {
         backgroundColor: '#fff',
-        padding: 15,
+        padding: 18,
         borderRadius: 16,
         marginBottom: 15,
         shadowColor: "#000",
-        shadowOffset: {
-            width: 0,
-            height: 1,
-        },
+        shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.1,
-        shadowRadius: 3,
-        elevation: 2,
+        shadowRadius: 4,
+        elevation: 3,
     },
-    projectTitle: {
-        fontSize: 18,
+    cardTitle: {
+        fontSize: 20,
         fontWeight: 'bold',
+        color: '#102a43',
+        marginBottom: 8,
+    },
+    cardTotalValue: {
+        fontSize: 18,
+        fontWeight: '600',
         color: '#334e68',
+        marginBottom: 10,
     },
-    projectClient: {
-        fontSize: 16,
-        color: '#627d98',
-        marginTop: 5,
-    },
-    projectFooter: {
+    cardDetails: {
         flexDirection: 'row',
         justifyContent: 'space-between',
-        marginTop: 15,
+        alignItems: 'center',
+        borderTopWidth: 1,
+        borderTopColor: '#eef2f7',
+        paddingTop: 10,
+        marginTop: 10,
+    },
+    cardCreationDate: {
+        fontSize: 13,
+        color: '#829ab1',
+    },
+    scheduledDateContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    calendarStatusIndicator: {
+        width: 10,
+        height: 10,
+        borderRadius: 5,
+        marginRight: 7,
+    },
+    cardScheduledDate: {
+        fontSize: 13,
+        color: '#829ab1',
+        fontWeight: '600',
+    },
+    cardClient: {
+        fontSize: 14,
+        color: '#627d98',
+        marginTop: 10,
         borderTopWidth: 1,
         borderTopColor: '#eef2f7',
         paddingTop: 10,
     },
-    projectDate: {
-        fontSize: 12,
-        color: '#829ab1',
-    },
-    projectStatus: {
-        fontSize: 12,
-        fontWeight: 'bold',
-        color: '#334e68',
-        backgroundColor: '#d9e2ec',
-        paddingHorizontal: 8,
-        paddingVertical: 3,
-        borderRadius: 10,
-        overflow: 'hidden', // clips the background color
-    },
     fab: {
         position: 'absolute',
-        bottom: 90,
+        bottom: 20, // Adjusted position
         right: 20,
         width: 60,
         height: 60,
@@ -238,19 +225,6 @@ const styles = StyleSheet.create({
         color: '#fff',
         fontSize: 30,
         lineHeight: 32,
-    },
-    resetButton: {
-        position: 'absolute',
-        bottom: 20,
-        right: 20,
-        paddingHorizontal: 15,
-        paddingVertical: 8,
-        backgroundColor: '#e53e3e',
-        borderRadius: 8,
-    },
-    resetButtonText: {
-        color: 'white',
-        fontWeight: 'bold',
     },
 });
 

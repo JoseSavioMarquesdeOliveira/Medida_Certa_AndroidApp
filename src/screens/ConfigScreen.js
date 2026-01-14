@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 
-import { saveConfig } from '../../src/db';
+import { saveProfile } from '../../src/db';
 
 const ConfigScreen = ({ navigation }) => {
     const [logo, setLogo] = useState(null);
@@ -55,16 +55,18 @@ const ConfigScreen = ({ navigation }) => {
         // Capitaliza a primeira letra da profissão
         const finalProfession = profession.charAt(0).toUpperCase() + profession.slice(1);
 
-        const configData = {
-            company,
-            owner,
+        const profileData = {
+            company_name: company,
+            user_name: owner,
             profession: finalProfession,
-            phone,
-            logo, // a URI do logo será salva como texto
+            contact_phone: phone,
+            logo_uri: logo,
+            contact_email: null, // Not in the form, so null for now
+            cpf_cnpj: null, // Not in the form, so null for now
         };
 
         try {
-            await saveConfig(configData);
+            await saveProfile(profileData);
             Alert.alert('Sucesso!', 'Suas configurações foram salvas.');
             navigation.reset({
                 index: 0,
@@ -144,6 +146,11 @@ const ConfigScreen = ({ navigation }) => {
                         maxLength={15}
                     />
                 </View>
+
+                {/* Temporary button for Measurement Formulas */}
+                <TouchableOpacity style={styles.tempButton} onPress={() => navigation.navigate('MeasurementFormulas')}>
+                    <Text style={styles.tempButtonText}>Gerenciar Fórmulas de Medida (TEMP)</Text>
+                </TouchableOpacity>
 
                 <TouchableOpacity style={styles.continueButton} onPress={handleContinue}>
                     <Text style={styles.continueButtonText}>Continuar</Text>
@@ -241,6 +248,18 @@ const styles = StyleSheet.create({
     continueButtonText: {
         color: '#fff',
         fontSize: 18,
+        fontWeight: 'bold',
+    },
+    tempButton: { // NEW STYLE
+        backgroundColor: '#627d98',
+        padding: 16,
+        borderRadius: 50,
+        alignItems: 'center',
+        marginTop: 10,
+    },
+    tempButtonText: { // NEW STYLE
+        color: '#fff',
+        fontSize: 16,
         fontWeight: 'bold',
     },
 });
